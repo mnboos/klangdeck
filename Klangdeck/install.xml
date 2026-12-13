@@ -1,0 +1,16 @@
+<?xml version='1.0' standalone='yes'?>
+<extensions>
+  <name>PLUGIN_KLANGDECK</name>
+  <description>PLUGIN_KLANGDECK_DESC</description>
+  <creator>Martin Boos</creator>
+  <id>6f1d7c2e-4b1a-4d0e-9a57-3c8e2f5b9d41</id>
+  <version>0.3.0</version>
+  <module>Plugins::Klangdeck::Plugin</module>
+  <icon>plugins/Klangdeck/icon.svg</icon>
+  <category>musicservices</category>
+  <defaultState>enabled</defaultState>
+  <targetApplication>
+    <minVersion>8.3.0</minVersion>
+    <maxVersion>*</maxVersion>
+  </targetApplication>
+</extensions>

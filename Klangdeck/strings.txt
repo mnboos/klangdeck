@@ -1,0 +1,7 @@
+PLUGIN_KLANGDECK
+	DE	Klangdeck
+	EN	Klangdeck
+
+PLUGIN_KLANGDECK_DESC
+	DE	Moderne Web-Oberfläche für Deezer in LMS – erreichbar unter /klangdeck. Benötigt das Deezer-Plugin.
+	EN	Modern web UI for Deezer in LMS – open /klangdeck. Requires the Deezer plugin.

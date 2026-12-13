@@ -1,0 +1,16 @@
+<?xml version='1.0' standalone='yes'?>
+<extensions>
+  <plugins>
+    <plugin name="Klangdeck" version="0.1.0" minTarget="8.3" maxTarget="*">
+      <category>musicservices</category>
+      <sha>86e74f0885d5d9301c3626edafe6f330869fa7c1</sha>
+      <url>https://github.com/mnboos/klangdeck/releases/download/0.1.0/Klangdeck.zip</url>
+      <link>https://github.com/mnboos/klangdeck</link>
+      <creator>Martin Boos</creator>
+      <title lang="EN">Klangdeck</title>
+      <desc lang="EN">Modern web UI for the Deezer plugin – open /klangdeck</desc>
+      <title lang="DE">Klangdeck</title>
+      <desc lang="DE">Moderne Weboberfläche für das Deezer-Plugin – unter /klangdeck</desc>
+    </plugin>
+  </plugins>
+</extensions>

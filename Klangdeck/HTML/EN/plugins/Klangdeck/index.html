@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Klangdeck</title>
+<link rel="icon" href="/plugins/Klangdeck/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/plugins/Klangdeck/manifest.json">
+<link rel="stylesheet" href="/plugins/Klangdeck/app.css?v=0.3.0">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="back" class="icon-btn" aria-label="Zurück" hidden></button>
+    <h1 id="title">Klangdeck</h1>
+    <button id="playerBtn" class="player-chip" aria-label="Player wählen"></button>
+  </header>
+
+  <nav id="nav">
+    <a href="#/home" data-tab="home"><i data-icon="home"></i><span>Start</span></a>
+    <a href="#/search" data-tab="search"><i data-icon="search"></i><span>Suche</span></a>
+    <a href="#/library" data-tab="library"><i data-icon="library"></i><span>Bibliothek</span></a>
+    <a href="#/queue" data-tab="queue"><i data-icon="queue"></i><span>Warteschlange</span></a>
+  </nav>
+
+  <main id="view"></main>
+
+  <div id="mini" hidden>
+    <div class="mini-progress"><div></div></div>
+    <img class="mini-cover" alt="">
+    <div class="mini-text"><div class="mini-title"></div><div class="mini-artist"></div></div>
+    <button class="icon-btn mini-like" aria-label="Gefällt mir"></button>
+    <button class="icon-btn mini-play" aria-label="Wiedergabe"></button>
+    <button class="icon-btn mini-next" aria-label="Weiter"></button>
+    <div class="mini-vol"><i data-icon="volume"></i><input class="range" type="range" min="0" max="100" step="1" value="0" aria-label="Lautstärke"></div>
+  </div>
+</div>
+
+<section id="np" hidden aria-label="Aktuelle Wiedergabe"></section>
+<div id="sheet-backdrop" hidden></div>
+<div id="sheet" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="/plugins/Klangdeck/app.js?v=0.3.0"></script>
+</body>
+</html>
