@@ -40,7 +40,7 @@ Browser ──JSON-RPC──► LMS /jsonrpc.js
 ```
 
 Das Plugin registriert den Befehl `klangdeck` (`status`, `home`, `flows`, `radios`, `chart`,
-`releases`, `search`, `album`, `artist`, `playlist`, `mix`, `favorites`, `history`, `like`, `play`).
+`releases`, `search`, `album`, `artist`, `playlist`, `mix`, `favorites`, `history`, `like`, `play`, `playing`).
 Die eigene Deezer-API für Drittanbieter-Apps ist geschlossen, deshalb läuft alles über die Sitzung
 des Deezer-Plugins.
 

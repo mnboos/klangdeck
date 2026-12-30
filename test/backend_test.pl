@@ -26,7 +26,8 @@ sub gwSearch { $_[1]->({ SHOW=>{data=>[{SHOW_ID=>21,SHOW_NAME=>'Wissen',SHOW_DES
                    {EPISODE_ID=>32,EPISODE_TITLE=>'Other',DURATION=>60,SHOW_ID=>99,SHOW_NAME=>'Elsewhere'}]} }) }
 sub podcast { $_[1]->({id=>21,title=>'Wissen',description=>'Das sollte man wissen',picture_xl=>'https://p/x.jpg',fans=>8}) }
 sub podcastEpisodes { $_[1]->([{id=>31,title=>'Folge 1',podcast=>$_[3],duration=>2029,cover=>'https://e.jpg',comment=>'Über D-Day',date=>'2026-12-06'}]) }
-package FakeClient; our @EXEC; sub execute { shift; push @EXEC, $_[0] }
+package FakeSong; sub track { $_[0] } sub url { $_[0]{url} } sub pluginData { $_[0]{$_[1]} }
+package FakeClient; our (@EXEC, $SONG); sub execute { shift; push @EXEC, $_[0] } sub playingSong { $SONG }
 package FakeReq;
 sub new { my ($c,%p)=@_; bless {p=>\%p, r=>{}}, $c }
 sub isNotQuery {0} sub getParam { $_[0]{p}{$_[1]} } sub client { bless {}, 'FakeClient' }
@@ -50,6 +51,15 @@ for my $c (@cases) {
   Plugins::Klangdeck::Plugin::_cli($r);
   $out{$c->[0].' '.join(',',map{"$_=$c->[1]{$_}"} sort keys %{$c->[1]})} = { status=>$r->{st}, result=>$r->{r} };
 }
+# Laufender Titel: Flow liefert die ID, fremde Streams und Stille nicht
+my $playing = sub {
+  local $FakeClient::SONG = $_[0] && bless { @_ }, 'FakeSong';
+  my $r = FakeReq->new(_cmd=>'playing'); Plugins::Klangdeck::Plugin::_cli($r); $r->{r}{data}{track};
+};
+my $live = $playing->(url=>'deezer://user.flow', trackId=>1);
+die "Flow ohne ID des laufenden Titels\n" unless $live && $live->{type} eq 'track' && $live->{id} eq '1';
+die "Fremder Stream als Deezer-Titel gemeldet\n" if $playing->(url=>'http://radio.example/stream', trackId=>1);
+die "Titel ohne laufenden Song gemeldet\n" if $playing->();
 $out{_exec} = [ map { [ map { ref $_ eq 'ARRAY' ? [map { $_->{url} } @$_] : $_ } @$_ ] } @FakeClient::EXEC ];
 $out{_dispatch} = scalar @Slim::Control::Request::D;
 print $json->encode(\%out) if $ENV{VERBOSE};

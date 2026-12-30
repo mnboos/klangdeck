@@ -107,6 +107,7 @@ const S = {
   statusAt: 0,
   queue: [],
   queueStamp: null,
+  live: null,             // laufender Titel eines Flows/Radios, siehe resolveLive()
   likes: { track: new Set(), album: new Set(), artist: new Set() },
 };
 
@@ -353,9 +354,7 @@ const playButtons = ctx => [
 const PAGES = {};
 
 PAGES.home = (q = '', type = 'all') => {
-  const hour = new Date().getHours();
-  const greet = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 17 ? 'Hallo' : hour < 22 ? 'Guten Abend' : 'Gute Nacht';
-  setTitle(h('span', { class: 'brand' }, greet));
+  setTitle('');
 
   const hero = h('div', { class: 'flow-hero', onclick: () => playItem({ uri: 'deezer://user.flow', title: 'Flow' }) },
     h('div', { class: 'eyebrow' }, 'Dein Flow'),
@@ -417,7 +416,7 @@ PAGES.chart = () => {
 };
 
 PAGES.search = (q = '', type = 'all') => {
-  setTitle('Suche');
+  setTitle('');
   const { box, filters, results, input } = searchPanel({ path: 'search', q, type, idle: () => [recent()], alwaysChips: true });
   function recent() {
     const list = store.get('recent', []);
@@ -495,9 +494,13 @@ function searchPanel({ path, q, type, idle, alwaysChips = false }) {
   const results = h('div', { class: 'search-results' });
   const input = h('input', { type: 'search', placeholder: 'Titel, Künstler, Alben, Podcasts …', value: q, autocomplete: 'off', enterkeyhint: 'search' });
   const filterBtn = h('button', { class: 'chip filter-chip', onclick: () => { filters.hidden = !filters.hidden; } }, icon('tune'), 'Filter');
-  const chips = h('div', { class: 'chips', hidden: !alwaysChips && !q },
+  const chips = h('div', { class: 'chips' },
     filterBtn,
     SEARCH_TYPES.map(([k, label]) => h('button', { class: 'chip' + (k === type ? ' active' : ''), 'data-type': k, onclick: () => showType(k) }, label)));
+  const box = h('div', { class: 'searchbox' },
+    h('div', { class: 'search-row' }, h('label', null, icon('search'), input), playerChip()), chips);
+  const showChips = visible => { chips.hidden = !visible; box.classList.toggle('has-chips', visible); };
+  showChips(alwaysChips || !!q);
   const filters = h('div', { class: 'filter-box', hidden: true });
   const renderFilters = () => filters.replaceChildren(filterPanel(debounce(run, SEARCH_DEBOUNCE_MS), () => {
     Object.assign(searchFilter, EMPTY_FILTER);
@@ -522,7 +525,7 @@ function searchPanel({ path, q, type, idle, alwaysChips = false }) {
     const term = input.value.trim();
     const { artist, track } = searchFilter;
     history.replaceState(history.state, '', `#/${path}${term ? '?q=' + encodeURIComponent(term) + '&type=' + type : ''}`);
-    chips.hidden = !alwaysChips && !term && !filterActive();
+    showChips(alwaysChips || !!term || filterActive());
     filterBtn.classList.toggle('on', filterActive());
     const my = ++seq;
     if (!term && !artist && !track) {
@@ -554,7 +557,7 @@ function searchPanel({ path, q, type, idle, alwaysChips = false }) {
   results.addEventListener('click', remember, true);
   q ? run() : results.replaceChildren(...idle());
 
-  return { box: h('div', { class: 'searchbox' }, h('label', null, icon('search'), input), chips), filters, results, input };
+  return { box, filters, results, input };
 }
 
 // Fülltwörter je Sprache, ohne Akzente wie nach normalize()
@@ -677,7 +680,7 @@ PAGES.library = (tab = 'tracks') => {
   }
   filter.addEventListener('input', debounce(render, 150));
   load();
-  return h('div', { class: 'page' }, bar, filter, body);
+  return h('div', { class: 'page library' }, bar, filter, body);
 };
 
 function detailHero({ cover, title, sub, kind, buttons }) {
@@ -849,10 +852,11 @@ function go(hash, item) {
   }
   route();
 }
+// Ohne Titel und Zurück-Knopf entfällt die Kopfzeile (Seiten mit Suchfeld, siehe searchPanel)
 function setTitle(t, sub) {
-  const el = $('#title');
-  el.replaceChildren(t instanceof Node ? t : document.createTextNode(t || ''));
+  $('#title').textContent = t || '';
   $('#back').hidden = !sub;
+  $('#topbar').hidden = !t && !sub;
 }
 function route() {
   closeSheet();
@@ -914,7 +918,26 @@ function currentTrack() {
     t.artist.name = st.remoteMeta.artist || t.artist.name;
     t.cover = artUrl(st.remoteMeta) || t.cover;
   }
+  if (!t.id && S.live?.url === t.url && sameSong(S.live.track, t)) {
+    t.id = S.live.track.id;
+    t.artist.id = S.live.track.artist?.id;
+    t.album = S.live.track.album || t.album;
+  }
   return t;
+}
+const sameSong = (a, b) => a.title === b.title && (a.artist?.name || '') === (b.artist?.name || '');
+
+// Flow und Radios stehen nur mit ihrer Stream-URL in der Warteschlange. Die ID des laufenden Titels
+// (für „Gefällt mir“, Album, Künstler) kennt das Deezer-Plugin. Wechselt der Titel zwischen den beiden
+// Abfragen, passt die Antwort nicht zur Anzeige und der nächste Poll fragt nochmals.
+async function resolveLive() {
+  const t = currentTrack();
+  if (!t || t.id || !/^deezer:\/\/.+\.(flow|dzr)$/.test(t.url || '')) return;
+  const { track } = await kd('playing', {}, { fresh: true });
+  if (!track || !sameSong(track, t)) return;
+  S.live = { url: t.url, track };
+  refreshCurrentMarks();
+  renderMini(); renderNP();
 }
 function elapsed() {
   const st = S.status;
@@ -937,6 +960,7 @@ async function poll(soon) {
     if (key !== lastTrackKey) { lastTrackKey = key; refreshCurrentMarks(); }
     if (st.playlist_timestamp !== S.queueStamp) loadQueue();
     renderMini(); renderNP();
+    resolveLive().catch(() => {});
   } catch {}
   pollTimer = setTimeout(poll, document.hidden ? POLL_HIDDEN_MS : POLL_MS);
 }
@@ -1040,8 +1064,8 @@ function buildNP() {
         h('button', { class: 'icon-btn np-repeat', 'aria-label': 'Wiederholen', onclick: () => control('playlist', 'repeat', ((Number(S.status?.['playlist repeat']) || 0) + 1) % 3) })),
       h('div', { class: 'vol' }, icon('volume'), vol),
       h('div', { class: 'np-actions' },
-        h('button', { class: 'btn', onclick: () => go('#/queue') }, icon('queue'), 'Warteschlange'),
-        h('button', { class: 'btn', onclick: choosePlayer }, icon('speaker'), 'Player'))));
+        h('button', { class: 'btn', 'aria-label': 'Warteschlange', onclick: () => go('#/queue') }, icon('queue'), h('span', null, 'Warteschlange')),
+        h('button', { class: 'btn', 'aria-label': 'Player wählen', onclick: choosePlayer }, icon('speaker'), h('span', null, 'Player')))));
   np._seek = seek; np._vol = vol;
   renderNP(true);
 }
@@ -1049,7 +1073,7 @@ function renderNP(force) {
   if (!npOpen) return;
   const np = $('#np'), st = S.status || {}, t = currentTrack();
   if (!t) { closeNP(); return; }
-  const key = t.url + '|' + t.cover;
+  const key = [t.url, t.id, t.title, t.cover].join('|');
   if (force || np.dataset.key !== key) {
     np.dataset.key = key;
     $('.np-art img', np).src = t.cover || PLACEHOLDER;
@@ -1109,8 +1133,10 @@ async function loadPlayers() {
   } catch { S.players = []; }
   renderPlayerChip();
 }
+const playerChip = () => h('button', { class: 'player-chip', 'aria-label': 'Player wählen', onclick: choosePlayer }, playerChipLabel());
+const playerChipLabel = () => [icon('speaker'), h('span', null, playerName())];
 function renderPlayerChip() {
-  $('#playerBtn').replaceChildren(icon('speaker'), h('span', null, playerName()));
+  document.querySelectorAll('.player-chip').forEach(b => b.replaceChildren(...playerChipLabel()));
 }
 function choosePlayer() {
   loadPlayers().then(() => openSheet(h('div', null,
@@ -1122,7 +1148,7 @@ function choosePlayer() {
 }
 function selectPlayer(id) {
   S.player = id; store.set('player', id);
-  S.status = null; S.queue = []; S.queueStamp = null; lastTrackKey = '';
+  S.status = null; S.queue = []; S.queueStamp = null; S.live = null; lastTrackKey = '';
   renderPlayerChip(); renderMini();
   invalidate('');
   loadLikes(); poll(); route();

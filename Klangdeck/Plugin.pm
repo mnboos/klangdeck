@@ -47,6 +47,7 @@ my %handlers = (
 	history   => \&_cmdHistory,
 	like      => \&_cmdLike,
 	play      => \&_cmdPlay,
+	playing   => \&_cmdPlaying,
 	podcast   => \&_cmdPodcast,
 );
 
@@ -611,6 +612,19 @@ sub _cmdLike {
 		$api->updatedFavorites($type . 's', 1) if $api->can('updatedFavorites');
 		$done->( { ok => 1 } );
 	}, $action, $type, $id );
+}
+
+# Laufender Deezer-Titel. Nötig für Flow und Radios: dort steht in der Warteschlange nur die
+# Stream-URL, die ID des Titels legt das Deezer-Plugin am laufenden Song ab.
+sub _cmdPlaying {
+	my ($request, $api, $client, $done) = @_;
+
+	my $song = $client->playingSong;
+	my $id   = $song && $song->track->url =~ m{^deezer://} ? $song->pluginData('trackId') : undef;
+	return $done->( {} ) unless $id;
+
+	my $meta = Slim::Utils::Cache->new->get("deezer_meta_$id") || {};
+	$done->( { track => _track( { %$meta, id => $id } ) } );
 }
 
 # Spielt eine Trackliste ab Position "index" (oder hängt sie an).

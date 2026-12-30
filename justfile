@@ -1,6 +1,9 @@
 # Klangdeck – LMS-Plugin mit Deezer-Weboberfläche
 
 set dotenv-load
+# Die Rezepte brauchen sh, grep, sed und perl aus Git for Windows. PowerShell findet sie nicht im PATH,
+# und "bash" wäre dort die WSL – deshalb der volle Pfad.
+set windows-shell := ["C:/Program Files/Git/bin/sh.exe", "-cu"]
 # Git Bash würde /docker/… sonst in einen Windows-Pfad umschreiben
 export MSYS_NO_PATHCONV := "1"
 export PYTHONUTF8 := "1"

@@ -4,7 +4,7 @@
   <description>PLUGIN_KLANGDECK_DESC</description>
   <creator>Martin Boos</creator>
   <id>6f1d7c2e-4b1a-4d0e-9a57-3c8e2f5b9d41</id>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <module>Plugins::Klangdeck::Plugin</module>
   <icon>plugins/Klangdeck/icon.svg</icon>
   <category>musicservices</category>

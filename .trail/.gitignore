@@ -1,0 +1,11 @@
+/*
+!/.gitignore
+/activity.db*
+/activity-backup-*/
+/trail.db-*
+/transfers.db*
+/datasets/
+/.env
+!/config.toml
+!/trail.db
+/reports/

@@ -30,6 +30,32 @@ async def main():
         await page.click('#nav a[data-tab=home]'); await page.click('.card.mix >> nth=0'); await shot('13_mix')
         # Desktop
         await page.set_viewport_size({'width':1360,'height':860}); await page.click('#nav a[data-tab=home]'); await shot('14_desktop_home')
+        # Handy im Querformat (Huawei P9 lite: 592x336 als App, 592x280 in Chrome mit Adressleiste)
+        await page.set_viewport_size({'width':592,'height':280}); await shot('15_landscape_home')
+        await page.click('.card.album >> nth=0'); await page.wait_for_selector('.detail-hero'); await shot('16_landscape_album')
+        await page.click('#mini'); await shot('17_landscape_nowplaying')
+        print('landscape np fits:', await page.evaluate("(n => n.scrollHeight <= n.clientHeight)(document.querySelector('#np'))"))
+        await page.go_back()
+        print('landscape volume in mini player:', await page.is_visible('#mini .mini-vol input'))
+        # Flow meldet nur seine Stream-URL: das Herz braucht die ID des laufenden Titels
+        async def next_song(selector):
+            before = await page.inner_text('#mini .mini-title')
+            await page.click(selector)
+            await page.wait_for_function("t => document.querySelector('#mini .mini-title').textContent !== t", arg=before)
+            await page.wait_for_selector('#mini .mini-like:visible')
+            return await page.inner_text('#mini .mini-title')
+        async def like():
+            async with page.expect_request(lambda r: '"like"' in (r.post_data or '')) as req: await page.click('#mini .mini-like')
+            await page.wait_for_selector('#mini .mini-like.liked')
+            return (await req.value).post_data_json['params'][1][2:]
+        await page.click('#nav a[data-tab=home]')
+        first = await next_song('.flow-hero'); sent = await like(); await shot('18_landscape_flow_liked')
+        assert sent == ['type:track', 'id:1001', 'action:add'], sent
+        second = await next_song('#mini .mini-next')
+        assert not await page.is_visible('#mini .mini-like.liked'), 'Herz des vorigen Titels blieb stehen'
+        sent = await like()
+        assert sent == ['type:track', 'id:1008', 'action:add'], sent
+        print('flow likes ok:', first, '/', second)
         print('\n'.join(errs) or 'no console errors')
         await b.close()
 asyncio.run(main())

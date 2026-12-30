@@ -26,11 +26,16 @@ def mk_pod(i): t,l,d=PODCASTS[i]; return {"type":"podcast","id":str(700+i),"titl
 def mk_ep(i,p=None):
     p=p if p is not None else i%len(PODCASTS); t,l,d=PODCASTS[p]
     return {"type":"episode","id":str(9000+i),"title":f"Folge {i+1}: {name(random.Random(i))}","description":d,"duration":600+i*240,"date":f"2026-12-{1+i%12:02d}","cover":cover(f"pod{p}"),"podcast":{"id":str(700+p),"title":t},"uri":f"deezerpodcast://{9000+i}","language":l if i%3 else None}
-STATE={"queue":[],"cur":0,"mode":"stop","time":0.0,"t0":time.time(),"vol":55,"shuffle":0,"repeat":0,"stamp":1.0}
+STATE={"queue":[],"cur":0,"mode":"stop","time":0.0,"t0":time.time(),"vol":55,"shuffle":0,"repeat":0,"stamp":1.0,"live":0}
 def setq(tracks,idx=0):
     STATE.update(queue=tracks,cur=idx,mode="play",time=0.0,t0=time.time(),stamp=time.time())
 setq(TR[3:15],0)
+# Flow/Radio: ein Warteschlangen-Eintrag mit Stream-URL, darin wechselnde Titel (wie im echten LMS)
+def live_track():
+    q=STATE["queue"]; return TR[(STATE["live"]*7+1)%len(TR)] if q and q[STATE["cur"]].get("url","").endswith((".flow",".dzr")) else None
 def kd(cmd,p):
+    if cmd=="playing":
+        t=live_track() or (STATE["queue"][STATE["cur"]] if STATE["queue"] else None); return {"track":t} if t else {}
     if cmd=="status": return {"user":"Martin","format":"flc","userId":"1"}
     if cmd=="flows":
         moods=["motivation","party","chill","melancholy","you_and_me","focus"]; gen=["pop","rap","rock","alternative","jazz","classical","latin","soul","lofi","rnb"]
@@ -76,7 +81,8 @@ def kd(cmd,p):
 def lms_track(t): return {"title":t["title"],"artist":t["artist"]["name"],"album":t["album"]["title"],"duration":t["duration"],"artwork_url":t["cover"].lstrip("/"),"url":t.get("url") or f"deezer://{t['id']}.flc"}
 def status(p0,p1):
     S=STATE; el=S["time"]+(time.time()-S["t0"] if S["mode"]=="play" else 0)
-    q=S["queue"]; cur=S["cur"]
+    q=S["queue"]; cur=S["cur"]; live=live_track()
+    if live: q=[dict(live,url=q[cur]["url"])]
     r={"mode":S["mode"],"time":el,"mixer volume":S["vol"],"playlist shuffle":S["shuffle"],"playlist repeat":S["repeat"],"playlist_tracks":len(q),"playlist_cur_index":str(cur),"playlist_timestamp":S["stamp"],"player_name":"Wohnzimmer"}
     if q: r["duration"]=q[cur]["duration"]
     if p0=="-": r["playlist_loop"]=[dict(lms_track(q[cur]),**{"playlist index":cur})] if q else []
@@ -95,7 +101,7 @@ def handle(player,c):
     if c[0]=="time": S["time"]=float(c[1]); S["t0"]=time.time()
     if c[0]=="playlist":
         if c[1]=="index":
-            v=c[2]; S["cur"]= (S["cur"]+int(v)) if v[0] in "+-" else int(v); S["cur"]%=max(1,len(S["queue"])); S["time"]=0; S["t0"]=time.time(); S["mode"]="play"
+            v=c[2]; S["live"]+=1; S["cur"]= (S["cur"]+int(v)) if v[0] in "+-" else int(v); S["cur"]%=max(1,len(S["queue"])); S["time"]=0; S["t0"]=time.time(); S["mode"]="play"
         if c[1]=="shuffle": S["shuffle"]=int(c[2])
         if c[1]=="repeat": S["repeat"]=int(c[2])
         if c[1]=="clear": S["queue"]=[]; S["stamp"]=time.time()
